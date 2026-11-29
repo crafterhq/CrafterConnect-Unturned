@@ -78,7 +78,7 @@ namespace Crafter.Connectors.Unturned
             var plugin = _plugin.Instance ?? throw new UserFriendlyException("Crafter connector is not loaded.");
             var settings = plugin.CurrentSettings();
             return PrintAsync(
-                $"[Crafter] v{CrafterConnectorPlugin.Version}, linked: {!string.IsNullOrWhiteSpace(settings.ServerToken)} " +
+                $"[Crafter] v{CrafterConnectorPlugin.ConnectorVersion}, linked: {!string.IsNullOrWhiteSpace(settings.ServerToken)} " +
                 $"(token {DeliveryService.TokenPrefix(settings.ServerToken)}), running: {plugin.Delivery?.IsRunning == true}");
         }
     }

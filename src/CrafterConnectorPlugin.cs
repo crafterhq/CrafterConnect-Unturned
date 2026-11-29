@@ -10,7 +10,7 @@ using Cysharp.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenMod.API.Commands;
-using OpenMod.API.Console;
+using OpenMod.Core.Console;
 using OpenMod.API.Plugins;
 using OpenMod.Core.Helpers;
 using OpenMod.Unturned.Plugins;
@@ -33,7 +33,7 @@ namespace Crafter.Connectors.Unturned
 
     public sealed class CrafterConnectorPlugin : OpenModUnturnedPlugin, IGameAdapter
     {
-        public const string Version = "1.0.0";
+        public const string ConnectorVersion = "1.0.0";
 
         private readonly IConfiguration _configuration;
         private readonly ILogger<CrafterConnectorPlugin> _logger;
@@ -64,7 +64,7 @@ namespace Crafter.Connectors.Unturned
         // IGameAdapter
         public string Game => "unturned";
         public string Platform => "openmod";
-        public string PluginVersion => Version;
+        public string PluginVersion => ConnectorVersion;
         public string DataDirectory => Path.Combine(WorkingDirectory, "data");
         private string StatePath => Path.Combine(DataDirectory, "state.json");
 
