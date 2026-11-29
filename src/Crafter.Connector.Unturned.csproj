@@ -16,7 +16,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="OpenMod.Unturned" Version="3.*" />
+    <PackageReference Include="OpenMod.Unturned" Version="3.8.10" />
+    <!-- Unturned game assemblies (compile only; the server provides them). Pinned to a current game build. -->
+    <PackageReference Include="OpenMod.Unturned.Redist" Version="3.26.1.1">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Legacy2CPSWorkaround" Version="1.0.0">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

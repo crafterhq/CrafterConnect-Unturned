@@ -86,11 +86,10 @@ namespace Crafter.Connectors.Unturned
 
         internal ConnectorSettings CurrentSettings()
         {
-            var configured = (_configuration["serverToken"] ?? "").Trim();
             return new ConnectorSettings
             {
                 ApiUrl = _configuration["apiUrl"] ?? ConnectorSettings.DefaultApiUrl,
-                ServerToken = configured.Length > 0 ? configured : _state.ServerToken ?? "",
+                ServerToken = ConnectorSettings.ResolveToken(_configuration["serverToken"], _state.ServerToken),
                 PollIntervalSeconds = int.TryParse(_configuration["pollIntervalSeconds"], out var poll) ? poll : 10,
                 OnlineOnly = !bool.TryParse(_configuration["onlineOnly"], out var onlineOnly) || onlineOnly,
                 CommandDelayMs = int.TryParse(_configuration["commandDelayMs"], out var delay) ? delay : 250,
