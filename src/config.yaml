@@ -1,0 +1,13 @@
+# Crafter connector (docs: README.md in the crafter-connectors repository)
+# Crafter API base URL
+apiUrl: https://api.crafter.net.tr
+# Optional: paste a server token instead of running "crafter connect <CODE>" (wins over the saved one)
+serverToken: ""
+# Seconds between polls (min 5)
+pollIntervalSeconds: 10
+# Deliver only to players who are on the server
+onlineOnly: true
+# Pause between commands (ms)
+commandDelayMs: 250
+# Verbose logs (never shows the token)
+debug: false
