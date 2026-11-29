@@ -53,3 +53,31 @@ Examples: `openmod role add {steamid64} vip`, `give {steamid64} 363 1`. The back
 ## Logs
 
 Logs start with `[Crafter]` and show only the first 8 characters of the token.
+
+## Manual smoke test (dev)
+
+Run before a release, on a throwaway server. Needs a dev store with the Unturned flag on and a Steam account linked
+to the buyer account.
+
+1. **Server.** SteamCMD, anonymous: `app_update 1110390 validate` (Unturned dedicated server, ~6 GB disk, 2 GB RAM).
+   Install OpenMod for Unturned (the `OpenMod.Unturned` module in `Modules/`), start with
+   `./ServerHelper.sh +InternetServer/Test`. `openmod` lists the installed version.
+2. **Plugin.** `openmod install Crafter.Connector.Unturned` from a feed, or copy `Crafter.Connector.Unturned.dll`
+   (CI artifact `connectors/unturned/`) and `System.Text.Json` with its dependencies to `OpenMod/plugins/`. Restart.
+   Expect `[Crafter] Not linked yet. Create a link code in the Crafter panel and run the connect command.`
+3. **Config.** In `OpenMod/plugins/Crafter.Connector/config.yaml` set `apiUrl: https://dev-api.crafter.net.tr` and
+   `debug: true`, then `openmod reload`.
+4. **Link.** dev-app.crafter.net.tr → the store → *Servers → Connect server* → Unturned → copy the code. On the
+   server console: `crafter connect <CODE>`. Expect `[Crafter] Linked to "<store>" (server id …)` and
+   `[Crafter] Delivery started (token cct_xxxx…, poll every 10s, online-only True)`. The panel shows the server online
+   within ~30 s. The full token appears nowhere in the log.
+5. **Product.** Create a test product on that server with the command `give {steamid64} 15 1` (a canned item, so it is
+   easy to see).
+6. **Purchase.** Join the server, buy the product on the dev storefront (test payment). Within ~10 s:
+   `[Crafter] 1 command(s) received.`, the item in your inventory, `[Crafter] Delivered cmd_…`. The order shows as
+   delivered.
+7. **Online-only.** Leave, buy again: nothing runs. Join: it runs within one poll.
+8. **Exactly once.** `openmod reload` right after a delivery: the command does not run again.
+9. **Failure.** A product with the command `nosuchcommand {steamid64}` is nacked: `[Crafter] cmd_… failed: …` and the
+   order goes to *needs review*.
+10. **Revoke.** Delete the server in the panel: one `[Crafter] The server token was revoked …` line, polling stops.
