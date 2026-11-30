@@ -79,7 +79,8 @@ namespace Crafter.Connectors.Unturned
             var settings = plugin.CurrentSettings();
             return PrintAsync(
                 $"[Crafter] v{CrafterConnectorPlugin.ConnectorVersion}, linked: {!string.IsNullOrWhiteSpace(settings.ServerToken)} " +
-                $"(token {DeliveryService.TokenPrefix(settings.ServerToken)}), running: {plugin.Delivery?.IsRunning == true}");
+                $"(token {DeliveryService.TokenPrefix(settings.ServerToken)}), running: {plugin.Delivery?.IsRunning == true}, " +
+                $"transport: {plugin.Delivery?.TransportStatus ?? "stopped"}");
         }
     }
 }

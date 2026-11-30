@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -31,9 +32,9 @@ namespace Crafter.Connectors.Unturned
         public string? ServerToken { get; set; }
     }
 
-    public sealed class CrafterConnectorPlugin : OpenModUnturnedPlugin, IGameAdapter
+    public sealed class CrafterConnectorPlugin : OpenModUnturnedPlugin, IGameAdapter, IServerStatusProvider
     {
-        public const string ConnectorVersion = "1.0.0";
+        public const string ConnectorVersion = "1.1.0";
 
         private readonly IConfiguration _configuration;
         private readonly ILogger<CrafterConnectorPlugin> _logger;
@@ -90,6 +91,9 @@ namespace Crafter.Connectors.Unturned
             {
                 ApiUrl = _configuration["apiUrl"] ?? ConnectorSettings.DefaultApiUrl,
                 ServerToken = ConnectorSettings.ResolveToken(_configuration["serverToken"], _state.ServerToken),
+                Transport = string.IsNullOrWhiteSpace(_configuration["transport"])
+                    ? ConnectorSettings.TransportAuto
+                    : _configuration["transport"]!,
                 PollIntervalSeconds = int.TryParse(_configuration["pollIntervalSeconds"], out var poll) ? poll : 10,
                 OnlineOnly = !bool.TryParse(_configuration["onlineOnly"], out var onlineOnly) || onlineOnly,
                 CommandDelayMs = int.TryParse(_configuration["commandDelayMs"], out var delay) ? delay : 250,
@@ -141,6 +145,20 @@ namespace Crafter.Connectors.Unturned
             // OpenMod commands and the vanilla Unturned commands OpenMod registers, run as the console
             var context = await _commands.ExecuteAsync(_console.Actor, args, string.Empty);
             if (context.Exception != null) throw context.Exception;
+        }
+
+        /// <summary>server.status: counts, map and process uptime.</summary>
+        public async Task<ServerStatus> GetServerStatusAsync()
+        {
+            await UniTask.SwitchToMainThread();
+            return new ServerStatus
+            {
+                Online = _users.GetOnlineUsers().Count(),
+                MaxPlayers = Provider.maxPlayers,
+                GameVersion = Provider.APP_VERSION,
+                Map = Provider.map,
+                UptimeSeconds = (long)(DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds,
+            };
         }
 
         public async Task<ServerInfo> GetServerInfoAsync()

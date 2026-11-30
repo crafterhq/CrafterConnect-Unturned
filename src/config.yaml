@@ -3,7 +3,9 @@
 apiUrl: https://api.crafter.net.tr
 # Optional: paste a server token instead of running "crafter connect <CODE>" (wins over the saved one)
 serverToken: ""
-# Seconds between polls (min 5)
+# auto = WebSocket (protocol 3) with automatic HTTP long-poll fallback; http = HTTP long-poll only
+transport: auto
+# HTTP mode: pause after a failed or busy cycle in seconds (min 5)
 pollIntervalSeconds: 10
 # Deliver only to players who are on the server
 onlineOnly: true

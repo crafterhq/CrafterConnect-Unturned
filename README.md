@@ -5,7 +5,8 @@ Delivers Crafter store purchases to an Unturned server. Protocol: backend `docs/
 ## Requirements
 
 - Unturned dedicated server with [OpenMod](https://openmod.github.io/openmod-docs/) 3.x.
-- Outbound HTTPS to the Crafter API.
+- Outbound HTTPS and WebSocket (wss, port 443) to the Crafter API. Without WebSocket the connector still works over
+  HTTP long-poll.
 
 RocketMod is not supported by this version; run RocketMod plugins through OpenMod's RocketMod bridge instead.
 
@@ -32,10 +33,35 @@ RocketMod is not supported by this version; run RocketMod plugins through OpenMo
 | --- | --- | --- |
 | `apiUrl` | `https://api.crafter.net.tr` | Crafter API base URL |
 | `serverToken` | empty | Optional: paste a token instead of running the connect command (wins over the saved one) |
-| `pollIntervalSeconds` | `10` | Seconds between polls (min 5) |
+| `transport` | `auto` | `auto`: WebSocket with automatic HTTP long-poll fallback; `http`: HTTP long-poll only |
+| `pollIntervalSeconds` | `10` | HTTP mode: pause after a failed or busy cycle (min 5); long polls run back to back |
 | `onlineOnly` | `true` | Deliver only to players who are on the server |
 | `commandDelayMs` | `250` | Pause between commands |
 | `debug` | `false` | Verbose logs |
+
+## Transport
+
+The connector talks to Crafter over **WebSocket protocol 3** (backend `docs/architecture/game-connectors.md` section 9)
+and falls back to **HTTP long-poll** by itself:
+
+- Start: WebSocket to `wss://<api>/website/plugin/wss?protocol=3` with the token in the `Authorization` header (never
+  in the URL). Purchases are pushed the moment they are paid; acks, player joins/quits and a ping every 25 s go over
+  the same socket. The backend can ask the server for its player list, a player's online state and the server status.
+- Reconnect: backoff 1 s, 2 s, 4 s … 60 s with jitter, reset after a minute of uptime. Close codes from the backend
+  are honoured (4003 store unavailable → 5 min, 4009 another process uses the same token → warning, ≥ 60 s, …).
+- Fallback: after 3 failed handshakes in a row (proxy or firewall without WebSocket support) or close 4004 it switches
+  to `GET /plugin/v2/commands?wait=25` long-poll and tries the WebSocket again every 5 min (30 min after 4004). When the
+  WebSocket is back the current long poll finishes and HTTP stops. Nothing is lost or run twice in the switch: the
+  executed-command journal and the in-flight set skip duplicates, unconfirmed acks are resent.
+- Revocation (close 4001 or HTTP 401) stops both transports with one log line; run the connect command again.
+- `transport: http` (config) skips the WebSocket entirely.
+
+The status command shows the transport in use, e.g. `transport: websocket (session ws_…)` or
+`transport: http long-poll (WebSocket retry in 4 min)`.
+
+**Unity Mono.** Unturned runs on Unity's Mono runtime. The connector uses its built-in `ClientWebSocket` (the same
+class the Oxide Discord extension uses on Rust's Mono); it is not yet verified on a live Unturned server. If the socket
+misbehaves on your host set `transport: http`; a WebSocket that cannot connect falls back to HTTP by itself.
 
 ## Product commands
 
@@ -69,7 +95,7 @@ to the buyer account.
    `debug: true`, then `openmod reload`.
 4. **Link.** dev-app.crafter.net.tr → the store → *Servers → Connect server* → Unturned → copy the code. On the
    server console: `crafter connect <CODE>`. Expect `[Crafter] Linked to "<store>" (server id …)` and
-   `[Crafter] Delivery started (token cct_xxxx…, poll every 10s, online-only True)`. The panel shows the server online
+   `[Crafter] Delivery started (token cct_xxxx…, transport websocket with http fallback, online-only True)`. The panel shows the server online
    within ~30 s. The full token appears nowhere in the log.
 5. **Product.** Create a test product on that server with the command `give {steamid64} 15 1` (a canned item, so it is
    easy to see).
