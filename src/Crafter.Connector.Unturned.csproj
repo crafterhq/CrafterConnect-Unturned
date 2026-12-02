@@ -29,7 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="config.yaml" />
+    <!-- OpenMod looks for "<AssemblyName>.config.yaml"; the default name would come from RootNamespace (Connectors) -->
+    <EmbeddedResource Include="config.yaml" LogicalName="Crafter.Connector.Unturned.config.yaml" />
     <!-- Game-independent protocol core, compiled into this assembly -->
     <Compile Include="../../shared/Crafter.Connectors.Core/*.cs" Link="Core/%(Filename)%(Extension)" />
   </ItemGroup>
