@@ -1,6 +1,46 @@
-# Crafter Connector for Unturned (OpenMod)
+# CrafterConnect for Unturned
 
-Delivers Crafter store purchases to an Unturned server. Protocol: backend `docs/architecture/game-connectors.md`.
+Crafter store connector for Unturned (OpenMod). It delivers purchases from your [Crafter](https://crafter.net.tr) store to
+your game server in real time over WebSocket (automatic HTTP long-poll fallback), with online-only delivery and
+exactly-once command execution.
+
+**Requires:** Unturned server with OpenMod 3.x.
+
+## Install
+
+Download the files from [GitHub Releases](https://github.com/crafterhq/CrafterConnect-Unturned/releases/latest):
+
+| File | Where it goes |
+| :-- | :-- |
+| `crafter-connector-unturned-1.1.0.zip` | unzip into `Servers/<name>/OpenMod/plugins/` |
+| `Crafter.Connector.Unturned.1.1.0.nupkg` | alternative: OpenMod NuGet package (`openmod install` from a local feed) |
+
+## Connect
+
+1. In the Crafter panel open **Servers → Connect server**, choose Unturned and copy the link code (`XXXX-XXXX`, valid
+   15 minutes, single use).
+2. Run on the **server console** (not in game):
+
+   ```
+   crafter connect XXXX-XXXX
+   ```
+
+3. `crafter status` shows whether the server is linked and which transport it uses. The server token is stored locally;
+   keep that file private.
+
+Config file: `Servers/<name>/OpenMod/plugins/Crafter.Connector/config.yaml`. Every key is described under *Config* below.
+
+## Links
+
+- Documentation: https://docs.crafter.net.tr/en/guide/game-servers/unturned
+- Support and store: https://crafter.net.tr
+- Releases: https://github.com/crafterhq/CrafterConnect-Unturned/releases
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
+- License: [MIT](LICENSE)
+
+---
+
+Delivers Crafter store purchases to an Unturned server. Protocol: Crafter game connector protocol 3.
 
 ## Requirements
 
@@ -10,9 +50,9 @@ Delivers Crafter store purchases to an Unturned server. Protocol: backend `docs/
 
 RocketMod is not supported by this version; run RocketMod plugins through OpenMod's RocketMod bridge instead.
 
-## Install
+## Install in detail
 
-1. Build `src/Crafter.Connector.Unturned.csproj` (it produces a `.nupkg`), or take the package from the CI artifact.
+1. Build `src/Crafter.Connector.Unturned.csproj` (it produces a `.nupkg`).
 2. Install it on the server console: `openmod install Crafter.Connector.Unturned` (from a feed) or copy the built
    `Crafter.Connector.Unturned.dll` together with its dependencies (`System.Text.Json` and its dependencies) to
    `Servers/<name>/OpenMod/plugins/`.
@@ -41,7 +81,7 @@ RocketMod is not supported by this version; run RocketMod plugins through OpenMo
 
 ## Transport
 
-The connector talks to Crafter over **WebSocket protocol 3** (backend `docs/architecture/game-connectors.md` section 9)
+The connector talks to Crafter over **WebSocket protocol 3** (protocol 3)
 and falls back to **HTTP long-poll** by itself:
 
 - Start: WebSocket to `wss://<api>/website/plugin/wss?protocol=3` with the token in the `Authorization` header (never
@@ -79,31 +119,3 @@ Examples: `openmod role add {steamid64} vip`, `give {steamid64} 363 1`. The back
 ## Logs
 
 Logs start with `[Crafter]` and show only the first 8 characters of the token.
-
-## Manual smoke test (dev)
-
-Run before a release, on a throwaway server. Needs a dev store with the Unturned flag on and a Steam account linked
-to the buyer account.
-
-1. **Server.** SteamCMD, anonymous: `app_update 1110390 validate` (Unturned dedicated server, ~6 GB disk, 2 GB RAM).
-   Install OpenMod for Unturned (the `OpenMod.Unturned` module in `Modules/`), start with
-   `./ServerHelper.sh +InternetServer/Test`. `openmod` lists the installed version.
-2. **Plugin.** `openmod install Crafter.Connector.Unturned` from a feed, or copy `Crafter.Connector.Unturned.dll`
-   (CI artifact `connectors/unturned/`) and `System.Text.Json` with its dependencies to `OpenMod/plugins/`. Restart.
-   Expect `[Crafter] Not linked yet. Create a link code in the Crafter panel and run the connect command.`
-3. **Config.** In `OpenMod/plugins/Crafter.Connector/config.yaml` set `apiUrl: https://dev-api.crafter.net.tr` and
-   `debug: true`, then `openmod reload`.
-4. **Link.** dev-app.crafter.net.tr → the store → *Servers → Connect server* → Unturned → copy the code. On the
-   server console: `crafter connect <CODE>`. Expect `[Crafter] Linked to "<store>" (server id …)` and
-   `[Crafter] Delivery started (token cct_xxxx…, transport websocket with http fallback, online-only True)`. The panel shows the server online
-   within ~30 s. The full token appears nowhere in the log.
-5. **Product.** Create a test product on that server with the command `give {steamid64} 15 1` (a canned item, so it is
-   easy to see).
-6. **Purchase.** Join the server, buy the product on the dev storefront (test payment). Within ~10 s:
-   `[Crafter] 1 command(s) received.`, the item in your inventory, `[Crafter] Delivered cmd_…`. The order shows as
-   delivered.
-7. **Online-only.** Leave, buy again: nothing runs. Join: it runs within one poll.
-8. **Exactly once.** `openmod reload` right after a delivery: the command does not run again.
-9. **Failure.** A product with the command `nosuchcommand {steamid64}` is nacked: `[Crafter] cmd_… failed: …` and the
-   order goes to *needs review*.
-10. **Revoke.** Delete the server in the panel: one `[Crafter] The server token was revoked …` line, polling stops.

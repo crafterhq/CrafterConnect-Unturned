@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test the protocol core
+        run: dotnet test tests/Crafter.Connectors.Core.Tests/Crafter.Connectors.Core.Tests.csproj -c Release
+      - name: Build
+        run: dotnet build src/Crafter.Connector.Unturned.csproj -c Release -o artifacts/unturned
